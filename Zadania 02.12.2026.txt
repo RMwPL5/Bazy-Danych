@@ -1,0 +1,238 @@
+CREATE TABLE CLIENT AS SELECT * FROM company_2025.CLIENT;
+CREATE TABLE ORDER1 AS SELECT * FROM company_2025.ORDER;
+CREATE TABLE EMPLOYEE AS SELECT * FROM company_2025.EMPLOYEE;
+SELECT * FROM ORDER1;
+SELECT * FROM ORDER1
+WHERE ORDER_STATUS = 5;
+SELECT ORDER_ID, ORDER_STATUS
+FROM ORDER1
+WHERE CLIENT_ID IN (1, 3, 5);
+-------------------------------------------------------------------------------------------------------------------
+SELECT * FROM EMPLOYEE
+WHERE FIRST_NAME = 'Agnieszka' AND pensja = 3900;
+SELECT * FROM EMPLOYEE
+WHERE pensja BETWEEN 5000 AND 7000;
+SELECT * FROM CLIENT
+WHERE SHORT_NAME LIKE '%eco%' AND IS_COMPANY = 1;
+-------------------------------------------------------------------------------------------------------------------
+SELECT * FROM ORDER1
+WHERE MONTH(ORDER_DATE) IN (6, 7);
+SELECT * FROM CLIENT
+WHERE TAX_IDENTIFIER IS NOT NULL
+ORDER BY SHORT_NAME ASC;
+SELECT * FROM EMPLOYEE
+ORDER BY BIRTH_DATE ASC
+LIMIT 5;
+-------------------------------------------------------------------------------------------------------------------
+SELECT DISTINCT FIRST_NAME
+FROM EMPLOYEE;
+SELECT concat(FIRST_NAME, '-', LAST_NAME) AS PRACOWNIK
+FROM EMPLOYEE
+WHERE LAST_NAME LIKE 'ko%';
+SELECT LAST_NAME, pensja
+FROM EMPLOYEE
+WHERE year(DATE_OF_EMPLOYMENT) BETWEEN 2010 AND 2014;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    SUM(pensja * 0.75) AS LACZNA_PENSJA_NETTO,
+    SUM(pensja * 0.25) AS LACZNA_PODATEK
+FROM EMPLOYEE;
+SELECT
+	FIRST_NAME,
+    LAST_NAME,
+    pensja * 0.75 AS PENSJA_NETTO,
+    pensja * 0.25 AS KWOTA_PODATKU
+FROM EMPLOYEE;
+SELECT * FROM CLIENT
+WHERE TAX_IDENTIFIER IS NULL;
+SELECT SHORT_NAME
+FROM CLIENT
+WHERE SHORT_NAME LIKE 'K%'
+   OR SHORT_NAME LIKE '%ski'
+ORDER BY SHORT_NAME DESC;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    AVG(pensja) AS SREDNIA_PENSJA
+FROM EMPLOYEE;
+SELECT
+    JOB_POSITION_ID,
+    AVG(pensja) AS SREDNIA_PENSJA,
+    COUNT(*) AS LICZBA_PRACOWNIKOW
+FROM EMPLOYEE
+GROUP BY JOB_POSITION_ID;
+SELECT
+    DEPARTMENT_ID,
+    AVG(TIMESTAMPDIFF(YEAR, BIRTH_DATE, CURDATE())) AS SRENI_WIEK
+FROM EMPLOYEE
+WHERE DEPARTMENT_ID IS NOT NULL
+GROUP BY DEPARTMENT_ID;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    DEPARTMENT_ID,
+    SUM(pensja) AS LACZNA_PENSJA
+FROM EMPLOYEE
+GROUP BY DEPARTMENT_ID
+ORDER BY LACZNA_PENSJA DESC;
+SELECT
+    JOB_POSITION_ID,
+    AVG(pensja) AS SREDNIA_PENSJA
+FROM EMPLOYEE
+GROUP BY JOB_POSITION_ID
+HAVING COUNT(*) >= 3
+   AND AVG(pensja) > 3000;
+SELECT
+    DEPARTMENT_ID,
+    COUNT(DISTINCT pensja) AS LICZBA_ROZNYCH_PENSJI
+FROM EMPLOYEE
+GROUP BY DEPARTMENT_ID
+HAVING COUNT(*) >= 3
+ORDER BY LICZBA_ROZNYCH_PENSJI ASC;
+-------------------------------------------------------------------------------------------------------------------
+CREATE TABLE DEPARTMENT AS SELECT * FROM company_2025.DEPARTMENT;
+CREATE TABLE JOB_POSITION AS SELECT * FROM company_2025.JOB_POSITION;
+SELECT
+    d.DEPARTMENT_NAME,
+    COUNT(e.EMPLOYEE_NAME) AS LICZBA_PRACOWNIKOW
+FROM DEPARTMENT d
+LEFT JOIN EMPLOYEE e ON d.DEPARTMENT_ID = e.DEPARTMENT_ID
+GROUP BY d.DEPARTMENT_ID, d.DEPARTMENT_NAME;
+SELECT
+    d.DEPARTMENT_NAME,
+    GROUP_CONCAT(CONCAT(e.FIRST_NAME,' ',e.LAST_NAME) SEPARATOR ', ') AS PRACOWNICY
+FROM DEPARTMENT d
+LEFT JOIN EMPLOYEE e ON d.DEPARTMENT_ID = e.DEPARTMENT_ID
+GROUP BY d.DEPARTMENT_ID, d.DEPARTMENT_NAME;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    e.LAST_NAME,
+    jp.POSITION_NAME
+FROM EMPLOYEE e
+NATURAL JOIN JOB_POSITION jp
+WHERE YEAR(e.BIRTH_DATE) BETWEEN 1990 AND 1999;
+SELECT
+    e.FIRST_NAME,
+    e.LAST_NAME
+FROM EMPLOYEE e
+INNER JOIN JOB_POSITION jp ON e.JOB_POSITION_ID = jp.JOB_POSITION_ID
+WHERE jp.POSITION_NAME = 'Magazynier'
+ORDER BY e.BIRTH_DATE DESC
+LIMIT 5;
+SELECT
+    c1.SHORT_NAME AS KLIENT_1,
+    c2.SHORT_NAME AS KLIENT_2
+FROM CLIENT c1
+INNER JOIN CLIENT c2 ON c2.CLIENT_ID - c1.CLIENT_ID = 5;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    jp.POSITION_NAME,
+    AVG(e.pensja) AS SREDNIE_ZAROBKI
+FROM EMPLOYEE e
+INNER JOIN JOB_POSITION jp ON e.JOB_POSITION_ID = jp.JOB_POSITION_ID
+LEFT JOIN DEPARTMENT d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+WHERE d.DEPARTMENT_NAME NOT IN ('IT','HR')
+   OR d.DEPARTMENT_NAME IS NULL
+GROUP BY jp.JOB_POSITION_ID, jp.POSITION_NAME
+HAVING COUNT(*) > 3;
+SELECT
+   jp.POSITION_NAME AS STANOWISKO,
+   CASE
+      WHEN e.BIRTH_DATE = (
+          SELECT MAX(e2.BIRTH_DATE)
+          FROM EMPLOYEE e2
+          WHERE e2.JOB_POSITION_ID = e.JOB_POSITION_ID
+	 )
+     THEN 'Najmłodza'
+     ELSE 'Najstarsza'
+	END AS KATEGORIA,
+    e.FIRST_NAME AS IMIE,
+    e.LAST_NAME AS NAZWISKO,
+    e.BIRTH_DATE AS DATA_URODZENIA,
+    d.DEPARTMENT_NAME AS DEPARTMENT
+FROM EMPLOYEE e
+INNER JOIN JOB_POSITION jp ON e.JOB_POSITION_ID = jp.JOB_POSITION_ID
+LEFT JOIN DEPARTMENT d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+where e.BIRTH_DATE = (
+        SELECT MAX(e2.BIRTH_DATE)
+        FROM EMPLOYEE e2
+        WHERE e2.JOB_POSITION_ID = e.JOB_POSITION_ID
+	)
+    OR e.BIRTH_DATE = (
+         SELECT MIN(e3.BIRTH_DATE)
+         FROM EMPLOYEE e3
+         WHERE e3.JOB_POSITION_ID = e.JOB_POSITION_ID
+	)
+ORDER BY jp.POSITION_NAME, e.BIRTH_DATE DESC;
+-------------------------------------------------------------------------------------------------------------------
+CREATE TABLE CATEGORY AS SELECT * FROM company_2025.CATEGORY;
+CREATE TABLE INVENTORY AS SELECT * FROM company_2025.INVENTORY;
+CREATE TABLE ORDER_POSITION AS SELECT * FROM company_2025.ORDER_POSITION;
+CREATE TABLE ORDER_STATUS AS SELECT * FROM company_2025.ORDER_STATUS;
+CREATE TABLE PRODUCT AS SELECT * FROM company_2025.PRODUCT;
+CREATE TABLE UNIT_OF_MEASUREMENT AS SELECT * FROM company_2025.UNIT_OF_MEASUREMENT;
+-------------------------------------------------------------------------------------------------------------------
+SELECT *
+FROM CLIENT
+WHERE CLIENT_ID NOT IN (
+    SELECT DISTINCT CLIENT_ID
+    FROM ORDER1
+    WHERE CLIENT_ID IS NOT NULL);
+-------------------------------------------------------------------------------------------------------------------
+SELECT u.UNIT_NAME
+FROM INVENTORY i
+RIGHT JOIN UNIT_OF_MEASUREMENT u ON i.UNIT_ID
+WHERE i.UNIT_ID IS NULL;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    p.PRODUCT_NAME,
+    AVG(op.SELL_PRICE - p.PURCHASE_PRICE) AS SREDNIA_ROZNICA
+FROM PRODUCT p
+JOIN ORDER_POSITION op ON p.PRODUCT_ID = op.PRODUCT_ID
+GROUP BY p.PRODUCT_ID, p.PRODUCT_NAME
+ORDER BY SREDNIA_ROZNICA DESC;
+-------------------------------------------------------------------------------------------------------------------
+SELECT DISTINCT d.DEPARTMENT_NAME
+FROM DEPARTMENT d
+JOIN EMPLOYEE e ON d.DEPARTMENT_ID = e.DEPARTMENT_ID
+JOIN ORDER1 o ON e.EMPLOYEE_NAME = o.EMPLOYEE_ID;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    d.DEPARTMENT_NAME AS DEPARTMENT,
+    SUM(op.AMOUNT * op.SELL_PRICE) AS LACZNA_WARTOSC_ZAMOWIEN
+FROM DEPARTMENT d
+LEFT JOIN EMPLOYEE e ON d.DEPARTMENT_ID = e.DEPARTMENT_ID
+LEFT JOIN ORDER1 o ON e.EMPLOYEE_NAME = o.EMPLOYEE_ID
+LEFT JOIN ORDER_POSITION op ON o.ORDER_ID = op.ORDER_ID
+GROUP BY d.DEPARTMENT_ID, d.DEPARTMENT_NAME;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    d.DEPARTMENT_NAME AS NAZWA_DEPARTAMENTU,
+    s.STATUS_NAME AS STATUS_ZAMOWIENIA,
+    SUM(o.TOTAL_AMOUNT) AS LACZNA_WARTOSC_ZAMOWIEN
+FROM DEPARTMENT d
+LEFT JOIN EMPLOYEE e ON d.DEPARTMENT_ID = e.DEPARTMENT_ID
+LEFT JOIN ORDER1 o ON e.EMPLOYEE_NAME = o.EMPLOYEE_ID
+LEFT JOIN ORDER_POSITION op ON o.STATUS_ID = s.STATUS_ID
+GROUP BY d.DEPARTMENT_NAME, s.STATUS_NAME
+ORDER BY d.DEPARTMENT_NAME, s.STATUS_NAME;
+-------------------------------------------------------------------------------------------------------------------
+SELECT CONCAT(PRODUCT_NAME, ' (', description, ')') AS PELNA_NAZWA
+FROM PRODUCT;
+-------------------------------------------------------------------------------------------------------------------
+SELECT CONCAT_WS(', ', PRODUCT_ID, PRODUCT_NAME, DESCRIPTION, PURCHASE_PRICE, CATEGORY_ID) AS DANE_PRODUKTU
+FROM PRODUCT;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    d.DEPARTMENT_NAME AS DZIAL,
+    GROUP_CONCAT(CONCAT(e.FIRST_NAME, ' ', e.LAST_NAME) SEPARATOR ' ,') AS PRACOWNICY
+FROM DEPARTMENT d
+LEFT JOIN EMPLOYEE e ON d.DEPARTMENT_ID = e.DEPARTMENT_ID
+GROUP BY d.DEPARTMENT_NAME;
+-------------------------------------------------------------------------------------------------------------------
+SELECT
+    c.CATEGORY_NAME AS KATEGORIA,
+    GROUP_CONCAT(p.PRODUCT_NAME SEPARATOR ', ') AS NIESPRZEDANE_PRODUKTY
+FROM CATEGORY c
+JOIN PRODUCT p ON c.CATEGORY_ID = p.CATEGORY_ID
+LEFT JOIN ORDER1 oi ON p.PRODUCT_ID = o.PRODUCT_ID
+WHERE o.PRODUCT_ID IS NULL
+GROUP BY c.CATEGORY_NAME;
